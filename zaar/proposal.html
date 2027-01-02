@@ -46,6 +46,7 @@
 <label><span>Budget (AED)</span><select name="budget"><option value="">Prefer not to say</option><option>Under 100,000</option><option>100,000 to 250,000</option><option>250,000 to 500,000</option><option>500,000 to 1,000,000</option><option>Above 1,000,000</option></select></label>
 <label class="full"><span>The brief</span><textarea name="brief" rows="4"></textarea></label>
 <button class="btn" type="submit">Send the brief</button>
+<p id="briefstatus" class="direct" role="status" style="margin-top:14px"></p>
 </form></div></section>
 <footer>
   <div class="wrap fcols f5">
@@ -69,13 +70,21 @@ const WA = "971528725585";
 const waLink = m => `https://wa.me/${WA}?text=${encodeURIComponent(m)}`;
 document.querySelectorAll('.wa').forEach(a => { a.href = waLink(a.dataset.msg || "Hi Zaar"); a.target = "_blank"; a.rel = "noopener"; });
 const bf = document.getElementById('briefform');
-if (bf) bf.addEventListener('submit', e => {
+if (bf) bf.addEventListener('submit', async e => {
   e.preventDefault();
   const f = new FormData(e.target), v = k => (f.get(k) || '').trim();
-  const lines = [`Hi Zaar, I'm ${v('name')}${v('company') ? ' from ' + v('company') : ''}.`, v('type') && `Occasion: ${v('type')}`,
-    v('date') && `Date: ${v('date')}`, v('guests') && `Guests: ${v('guests')}`, v('city') && `Venue: ${v('city')}`,
-    v('budget') && `Budget: ${v('budget')}`, v('industry') && `Industry: ${v('industry')}`, v('email') && `Email: ${v('email')}`, v('phone') && `Phone: ${v('phone')}`, v('brief') && `Brief: ${v('brief')}`].filter(Boolean);
-  window.open(waLink(lines.join('\n')), '_blank', 'noopener');
+  const st = document.getElementById('briefstatus'), btn = bf.querySelector('button');
+  const body = {_subject: `Z2 proposal request: ${v('name')}${v('company') ? ' / ' + v('company') : ''}`, _template: 'table', _captcha: 'false',
+    _replyto: v('email'), Name: v('name'), Company: v('company'), Email: v('email'), Phone: v('phone'), Industry: v('industry'),
+    'Event type': v('type'), Date: v('date'), Guests: v('guests'), 'City and venue': v('city'), 'Budget (AED)': v('budget') || 'Prefer not to say', Brief: v('brief')};
+  btn.disabled = true; st.textContent = 'Sending...';
+  try {
+    const r = await fetch('https://formsubmit.co/ajax/hemlani.lavine@gmail.com', {method: 'POST', headers: {'Content-Type': 'application/json', Accept: 'application/json'}, body: JSON.stringify(body)});
+    if (!r.ok) throw new Error(r.status);
+    bf.reset(); st.textContent = 'Thank you. Your brief is in and we will be in touch shortly.';
+  } catch (err) {
+    st.innerHTML = 'That did not go through. Please email <a href="mailto:aarsiwala@zsquareproductions.com">aarsiwala@zsquareproductions.com</a> or use WhatsApp above.';
+  } finally { btn.disabled = false; }
 });
 const nav = document.getElementById('nav'), hero = document.querySelector('.hero');
 if (!nav.classList.contains('fixed-solid')) {
